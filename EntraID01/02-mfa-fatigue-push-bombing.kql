@@ -1,0 +1,12 @@
+// Detects repeated MFA denials/timeouts followed by an MFA approval (MFA Fatigue / Push Bombing)
+// MITRE ATT&CK: T1621 - Multi-Factor Authentication Request Generation
+SigninLogs
+| where TimeGenerated > ago(1h)
+| where ResultType in ("500121", "50074", "0") // 500121 = MFA denied/failed
+| summarize
+    MfaDeniedCount = countif(ResultType == "500121"),
+    SuccessCount = countif(ResultType == "0"),
+    IPAddresses = make_set(IPAddress),
+    Apps = make_set(AppDisplayName)
+    by UserPrincipalName, bin(TimeGenerated, 15m)
+| where MfaDeniedCount >= 3 and SuccessCount >= 1
