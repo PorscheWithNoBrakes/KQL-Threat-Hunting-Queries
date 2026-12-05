@@ -1,0 +1,14 @@
+// Detects users or admins granting OAuth permissions to external enterprise applications
+// MITRE ATT&CK: T1550.001 - Use Alternate Authentication Material: Application Access Token
+AuditLogs
+| where TimeGenerated > ago(7d)
+| where OperationName == "Consent to application"
+| extend Initiator = tostring(InitiatedBy.user.userPrincipalName)
+| extend AppName = tostring(TargetResources[0].displayName)
+| extend Permissions = tostring(TargetResources[0].modifiedProperties)
+| project
+    TimeGenerated,
+    Initiator,
+    AppName,
+    Permissions,
+    Result
