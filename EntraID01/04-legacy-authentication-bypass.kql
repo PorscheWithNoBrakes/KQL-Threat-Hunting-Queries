@@ -1,0 +1,11 @@
+// Detects sign-ins using legacy authentication protocols (IMAP, POP3, SMTP, ActiveSync) that bypass MFA
+// MITRE ATT&CK: T1078 - Valid Accounts / T1110 - Brute Force
+SigninLogs
+| where TimeGenerated > ago(7d)
+| where ClientAppUsed in ("Authenticated SMTP", "IMAP4", "POP3", "Exchange ActiveSync", "Other clients")
+| summarize
+    AttemptCount = count(),
+    SuccessCount = countif(ResultType == 0),
+    IPs = make_set(IPAddress)
+    by UserPrincipalName, ClientAppUsed
+| sort by SuccessCount desc, AttemptCount desc
