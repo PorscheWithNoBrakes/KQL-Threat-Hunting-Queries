@@ -1,0 +1,16 @@
+// Detects assignment of high-privilege Entra ID directory roles (Global Admin, Privileged Role Admin, etc.)
+// MITRE ATT&CK: T1098.003 - Account Manipulation: Additional Cloud Roles
+AuditLogs
+| where TimeGenerated > ago(24h)
+| where OperationName has_any ("Add member to role", "Add eligible member to role")
+| extend Initiator = tostring(InitiatedBy.user.userPrincipalName)
+| extend TargetUser = tostring(TargetResources[0].userPrincipalName)
+| extend RoleName = tostring(TargetResources[0].modifiedProperties[1].newValue)
+| where RoleName has_any ("Global Administrator", "Privileged Role Administrator", "Security Administrator", "User Administrator")
+| project
+    TimeGenerated,
+    OperationName,
+    Initiator,
+    TargetUser,
+    RoleName,
+    Result
