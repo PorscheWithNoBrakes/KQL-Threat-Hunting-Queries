@@ -1,0 +1,14 @@
+// Detects successful authentications using the OAuth Device Code flow (commonly abused in phishing campaigns)
+// MITRE ATT&CK: T1528 - Steal Application Access Token
+SigninLogs
+| where TimeGenerated > ago(24h)
+| where AuthenticationProtocol == "deviceCode"
+| where ResultType == 0
+| extend Country = tostring(LocationDetails.countryOrRegion)
+| project
+    TimeGenerated,
+    UserPrincipalName,
+    IPAddress,
+    Country,
+    AppDisplayName,
+    UserAgent
