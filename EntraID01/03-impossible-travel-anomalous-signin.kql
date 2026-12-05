@@ -1,0 +1,17 @@
+// Detects successful sign-ins for the same user from two different countries within 2 hours
+// MITRE ATT&CK: T1078.004 - Valid Accounts: Cloud Accounts
+SigninLogs
+| where TimeGenerated > ago(24h)
+| where ResultType == 0
+| extend Country = tostring(LocationDetails.countryOrRegion)
+| where isnotempty(Country)
+| summarize
+    CountryCount = dcount(Country),
+    Countries = make_set(Country),
+    IPs = make_set(IPAddress),
+    FirstSeen = min(TimeGenerated),
+    LastSeen = max(TimeGenerated)
+    by UserPrincipalName
+| where CountryCount >= 2
+| extend TimeDiffMinutes = datetime_diff('minute', LastSeen, FirstSeen)
+| where TimeDiffMinutes <= 120
